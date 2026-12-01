@@ -259,9 +259,10 @@ extension CocktailRecipeViewController: UISearchResultsUpdating, UISearchBarDele
     
     func filterContentForSearchText(_ searchText: String, scope: String = "All") {
         let filterRecipe = originRecipe
+        let query = searchText.lowercased()
         filteredRecipe = filterRecipe.filter({
-            return $0.name.localized.lowercased().contains(searchText) ||
-            sortingIngredients(ingredients: $0.ingredients.map{$0.rawValue.localized}, searchText: searchText)
+            return $0.name.localized.lowercased().contains(query) ||
+            sortingIngredients(ingredients: $0.ingredients.map{$0.rawValue.localized}, searchText: query)
         })
         if filteredRecipe.isEmpty && !searchText.isEmpty {
             let emptyView = EmptyView()
@@ -280,7 +281,7 @@ extension CocktailRecipeViewController: UISearchResultsUpdating, UISearchBarDele
         var contain = false
         
         for ingredient in ingredients {
-            if ingredient.contains(searchText) {
+            if ingredient.lowercased().contains(searchText) {
                 contain = true
             }
         }
