@@ -106,14 +106,16 @@ class FirebaseRecipe {
     
     /// 전체 레시피를 불러온다
     func getRecipe(completion: @escaping (Result<[Cocktail], ShakerError>) -> (Void)) {
-        ref.child("CocktailRecipes").observeSingleEvent(of: .value) { snapshot in
+        ref.child("CocktailRecipes").observeSingleEvent(of: .value, with: { snapshot in
             guard let value = snapshot.value as? [[String: Any]],
                   let data = try? JSONSerialization.data(withJSONObject: value, options: []),
                   let cocktailList = try? JSONDecoder().decode([Cocktail].self, from: data) else {
                 completion(.failure(.encoding()))
                 return }
             completion(.success(cocktailList))
-        }
+        }, withCancel: { error in
+            completion(.failure(.firebase(error.localizedDescription)))
+        })
     }
     
     /// 내가 직접 만든 레시피를 불러온다

@@ -348,28 +348,18 @@ extension TodayCocktailCollectionViewController {
     func collectionView(_ collectionView: UICollectionView, viewForSupplementaryElementOfKind kind: String, at indexPath: IndexPath) -> UICollectionReusableView {
         
         if kind == UICollectionView.elementKindSectionHeader {
-            guard let basicHeader = collectionView.dequeueReusableSupplementaryView(ofKind: kind, withReuseIdentifier: "TodayCocktailCollectionViewHeader", for: indexPath) as? TodayCocktailCollectionViewHeader else { return UICollectionReusableView()}
             switch indexPath.section {
             case 0:
                 guard let titleHeaderview = collectionView.dequeueReusableSupplementaryView(ofKind: kind, withReuseIdentifier: "TitleHeaderView", for: indexPath) as? TitleHeaderView else { return UICollectionReusableView() }
                 titleHeaderview.sectionTextLabel.attributedText = Today(rawValue: indexPath.section)?.titleText
                 return titleHeaderview
-            case 1:
-                basicHeader.explainLabel.attributedText = Today(rawValue: indexPath.section)?.explainText
-                basicHeader.sectionTextLabel.attributedText = Today(rawValue: indexPath.section)?.titleText
-                return basicHeader
-            case 2:
+            case 1, 2, 4:
+                guard let basicHeader = collectionView.dequeueReusableSupplementaryView(ofKind: kind, withReuseIdentifier: "TodayCocktailCollectionViewHeader", for: indexPath) as? TodayCocktailCollectionViewHeader else { return UICollectionReusableView() }
                 basicHeader.explainLabel.attributedText = Today(rawValue: indexPath.section)?.explainText
                 basicHeader.sectionTextLabel.attributedText = Today(rawValue: indexPath.section)?.titleText
                 return basicHeader
             case 3:
-                guard let headerview = collectionView.dequeueReusableSupplementaryView(ofKind: kind, withReuseIdentifier: "NoTitleHeader", for: indexPath) as? NoTitleHeader else { return UICollectionReusableView()}
-                return headerview
-            case 4:
-                basicHeader.explainLabel.attributedText = Today(rawValue: indexPath.section)?.explainText
-                basicHeader.sectionTextLabel.attributedText = Today(rawValue: indexPath.section)?.titleText
-                return basicHeader
-                
+                return collectionView.dequeueReusableSupplementaryView(ofKind: kind, withReuseIdentifier: "NoTitleHeader", for: indexPath)
             default:
                 return UICollectionReusableView()
             }
@@ -437,36 +427,27 @@ extension TodayCocktailCollectionViewController {
     //셀 설정
     func collectionView(_ collectionView: UICollectionView, cellForItemAt indexPath: IndexPath) -> UICollectionViewCell {
         
-        guard let cell = collectionView.dequeueReusableCell(withReuseIdentifier: "TodayCocktailCollectionViewCell", for: indexPath) as? TodayCocktailCollectionViewCell,
-              let helpOrderCell = collectionView.dequeueReusableCell(withReuseIdentifier: "HelpOrderCell", for: indexPath) as? HelpOrderCell,
-              let hashTagCell = collectionView.dequeueReusableCell(withReuseIdentifier: "HashTagCell", for: indexPath) as? HashTagCell,
-                let emptyCell = collectionView.dequeueReusableCell(withReuseIdentifier: "EmptyCell", for: indexPath) as? EmptyCell
-        else { return UICollectionViewCell() }
-        
         switch indexPath.section {
         case 0:
+            guard let cell = collectionView.dequeueReusableCell(withReuseIdentifier: "TodayCocktailCollectionViewCell", for: indexPath) as? TodayCocktailCollectionViewCell else { return UICollectionViewCell() }
             cell.mainImageView.kf.setImage(with: URL(string: "https://img.youtube.com/vi/\(youtubeData[indexPath.row].videoCode)/mqdefault.jpg" ), options: nil, completionHandler: nil)
             return cell
-        case 1:
-            if myRecipe.isEmpty {
-                return emptyCell
-            } else {
-                cell.mainImageView.kf.setImage(with: URL(string: myRecipe[indexPath.row].imageURL), placeholder: UIImage(named: "\(myRecipe[indexPath.row].glass.rawValue)" + "Empty"))
-                return cell                
+        case 1, 2:
+            let recipes = indexPath.section == 1 ? myRecipe : wishListData
+            guard !recipes.isEmpty else {
+                return collectionView.dequeueReusableCell(withReuseIdentifier: "EmptyCell", for: indexPath)
             }
-            
-        case 2:
-            if wishListData.isEmpty {
-                return emptyCell
-            } else {
-            cell.mainImageView.kf.setImage(with: URL(string: wishListData[indexPath.row].imageURL), placeholder: UIImage(named: "\(wishListData[indexPath.row].glass.rawValue)" + "Empty"))
+            guard let cell = collectionView.dequeueReusableCell(withReuseIdentifier: "TodayCocktailCollectionViewCell", for: indexPath) as? TodayCocktailCollectionViewCell else { return UICollectionViewCell() }
+            let recipe = recipes[indexPath.row]
+            cell.mainImageView.kf.setImage(with: URL(string: recipe.imageURL), placeholder: UIImage(named: "\(recipe.glass.rawValue)" + "Empty"))
             return cell
-            }
         case 3:
+            guard let helpOrderCell = collectionView.dequeueReusableCell(withReuseIdentifier: "HelpOrderCell", for: indexPath) as? HelpOrderCell else { return UICollectionViewCell() }
             helpOrderCell.questionLabel.attributedText = Today(rawValue: indexPath.section)?.titleText
             helpOrderCell.explainLabel.attributedText = Today(rawValue: indexPath.section)?.explainText
             return helpOrderCell
         case 4:
+            guard let hashTagCell = collectionView.dequeueReusableCell(withReuseIdentifier: "HashTagCell", for: indexPath) as? HashTagCell else { return UICollectionViewCell() }
             hashTagCell.textLabel.text = "#\(recommendationData[indexPath.row].hashTagName)"
             return hashTagCell
             

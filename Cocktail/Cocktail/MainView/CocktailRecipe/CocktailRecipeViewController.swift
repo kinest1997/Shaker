@@ -63,37 +63,44 @@ final class CocktailRecipeViewController: ViewController {
         FirebaseRecipe.shared.getCocktailLikeData {[weak self] data in
             self?.likeData = (try? data.get()) ?? [:]
             DispatchQueue.main.async {
-                self?.stopLoading()
                 self?.mainTableView.reloadData()
             }
         }
-        
-        FirebaseRecipe.shared.getMyRecipe {[weak self] recipes in
-            guard let self = self else {
-                return
-            }
-            self.unTouchableRecipe = FirebaseRecipe.shared.recipe + ((try? recipes.get()) ?? [])
-            self.originRecipe = self.unTouchableRecipe
-            self.filteredRecipe = self.originRecipe
-            self.unTouchableRecipe.sort { $0.name < $1.name }
-            self.mainTableView.reloadData()
-            self.stopLoading()
-        }
     }
-    
+
     override func viewWillAppear(_ animated: Bool) {
         super.viewWillAppear(animated)
-        self.startLoading()
-        
-        FirebaseRecipe.shared.getMyRecipe {[weak self] recipes in
-            guard let self = self else {
-                return
+
+        let store = FirebaseRecipe.shared
+        if store.recipe.isEmpty {
+            startLoading()
+            store.getRecipe { [weak self] result in
+                guard let self = self else { return }
+                if case let .success(recipes) = result {
+                    store.recipe = recipes
+                }
+                self.loadRecipes(publicRecipes: store.recipe)
             }
-            self.unTouchableRecipe = FirebaseRecipe.shared.recipe + ((try? recipes.get()) ?? [])
-            self.stopLoading()
-            self.unTouchableRecipe.sort { $0.name < $1.name }
-            self.mainTableView.reloadData()
+        } else {
+            loadRecipes(publicRecipes: store.recipe)
         }
+    }
+
+    private func loadRecipes(publicRecipes: [Cocktail]) {
+        showRecipes(publicRecipes + FirebaseRecipe.shared.myRecipe)
+        FirebaseRecipe.shared.getMyRecipe { [weak self] result in
+            guard case let .success(myRecipes) = result else { return }
+            self?.showRecipes(publicRecipes + myRecipes)
+        }
+    }
+
+    private func showRecipes(_ recipes: [Cocktail]) {
+        unTouchableRecipe = recipes.sorted { $0.name < $1.name }
+        if !filterView.nowFiltering {
+            originRecipe = unTouchableRecipe
+        }
+        filterContentForSearchText(searchController.searchBar.text ?? "")
+        stopLoading()
     }
     
     private func layout() {
